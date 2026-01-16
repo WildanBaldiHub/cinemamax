@@ -1,0 +1,1541 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinemaMax Bioskop</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Poppins:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    .font-display { font-family: 'Bebas Neue', sans-serif; }
+    .font-body { font-family: 'Poppins', sans-serif; }
+    
+    .movie-card {
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .movie-card:hover {
+      transform: translateY(-12px) scale(1.02);
+    }
+    
+    .seat {
+      transition: all 0.2s ease;
+    }
+    .seat:hover:not(.booked):not(.selected) {
+      transform: scale(1.15);
+    }
+    .seat.selected {
+      animation: pulse-seat 1s ease-in-out infinite;
+    }
+    
+    @keyframes pulse-seat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(239, 68, 68, 0.7); }
+    }
+    
+    .animate-fade { animation: fadeIn 0.5s ease forwards; }
+    .animate-slide { animation: slideIn 0.4s ease forwards; }
+    .animate-glow { animation: glow 2s ease-in-out infinite; }
+    
+    .screen {
+      background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,0.3) 100%);
+      box-shadow: 0 0 50px rgba(255,255,255,0.3);
+    }
+    
+    .gradient-text {
+      background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .nav-blur {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    
+    .toast {
+      animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+    }
+    
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateX(30px); }
+    }
+    
+    .branch-card {
+      transition: all 0.3s ease;
+    }
+    
+    .branch-card:hover {
+      transform: translateY(-4px);
+    }
+    
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1a2e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #ef4444;
+      border-radius: 4px;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full font-body bg-[#0f0f1a] text-white overflow-auto">
+  <div id="app" class="h-full w-full"><!-- Navigation -->
+   <nav class="fixed top-0 left-0 right-0 z-50 nav-blur bg-[#0f0f1a]/80 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+     <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl flex items-center justify-center animate-glow">
+       <svg class="w-6 h-6 text-white" fill="currentColor" viewbox="0 0 24 24"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z" />
+       </svg>
+      </div>
+      <div>
+       <h1 id="cinema-name" class="font-display text-2xl tracking-wider gradient-text">CINEMAMAX</h1>
+       <p id="tagline" class="text-xs text-gray-400">Experience The Magic</p>
+      </div>
+     </div>
+     <div class="flex items-center gap-4"><button onclick="showPage('home')" class="nav-btn px-4 py-2 text-sm hover:text-red-400 transition-colors">Beranda</button> <button onclick="showPage('movies')" class="nav-btn px-4 py-2 text-sm hover:text-red-400 transition-colors">Film</button> <button onclick="showPage('branches')" class="nav-btn px-4 py-2 text-sm hover:text-red-400 transition-colors">Cabang</button> <button onclick="showPage('bookings')" class="nav-btn px-4 py-2 text-sm hover:text-red-400 transition-colors flex items-center gap-2"> Tiket Saya <span id="booking-count" class="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span> </button>
+     </div>
+    </div>
+   </nav><!-- Toast Container -->
+   <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2"></div><!-- Home Page -->
+   <div id="page-home" class="page pt-20"><!-- Hero Section -->
+    <div class="relative h-[500px] overflow-hidden">
+     <div class="absolute inset-0 bg-gradient-to-r from-[#0f0f1a] via-[#0f0f1a]/80 to-transparent z-10"></div>
+     <div class="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width=\" 60\ height="\&quot;60\&quot;" viewbox="\&quot;0" 0 60 xmlns="\&quot;http://www.w3.org/2000/svg\&quot;%3E%3Cg" fill="\&quot;none\&quot;" fill-rule="\&quot;evenodd\&quot;%3E%3Cg" fill-opacity="\&quot;0.05\&quot;%3E%3Cpath" d="\&quot;M36" 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30v0h-2v4h-4v2h4v4h2v6h4v4h-4zm6 34v-4h4v4h0v2h4v4h2v-4h4v-2h6zm6 4v0h4v4h0v2h4v4h2v6h4v4h6z\ %3e%3c g%3e%3c svg%3e)]></div>
+     <div class="relative z-20 h-full max-w-7xl mx-auto px-4 flex items-center">
+      <div class="max-w-2xl animate-fade"><span id="promo-badge" class="inline-block bg-red-500/20 border border-red-500/50 text-red-400 px-4 py-1 rounded-full text-sm mb-4">🎬 Promo Spesial Hari Ini!</span>
+       <h2 class="font-display text-6xl md:text-7xl tracking-wide mb-4">SELAMAT DATANG DI <span class="gradient-text">CINEMAMAX</span></h2>
+       <p class="text-gray-300 text-lg mb-8">Nikmati pengalaman menonton film terbaik dengan teknologi layar terkini, sound system Dolby Atmos, dan kursi premium yang nyaman di 15 cabang kami.</p>
+       <div class="flex gap-4"><button onclick="showPage('movies')" class="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-semibold px-8 py-4 rounded-xl transition-all hover:scale-105 shadow-lg shadow-red-500/30"> Lihat Film Sekarang </button> <button onclick="showPage('branches')" class="border border-white/20 hover:border-white/40 text-white font-semibold px-8 py-4 rounded-xl transition-all hover:bg-white/5"> Cek Cabang </button>
+       </div>
+      </div>
+     </div>
+    </div><!-- Features -->
+    <div class="max-w-7xl mx-auto px-4 py-16">
+     <div class="text-center mb-12">
+      <h3 class="font-display text-4xl tracking-wide mb-2">KENAPA MEMILIH <span class="gradient-text">KAMI?</span></h3>
+      <p class="text-gray-400">Pengalaman menonton terbaik yang tak terlupakan</p>
+     </div>
+     <div class="grid md:grid-cols-4 gap-6">
+      <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] p-6 rounded-2xl border border-white/5 hover:border-red-500/30 transition-all group">
+       <div class="w-14 h-14 bg-red-500/20 rounded-xl flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition-transform">
+        🎥
+       </div>
+       <h4 class="font-semibold text-lg mb-2">IMAX &amp; 4DX</h4>
+       <p class="text-gray-400 text-sm">Teknologi layar terbesar dengan resolusi 4K dan pengalaman 4D yang menakjubkan</p>
+      </div>
+      <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] p-6 rounded-2xl border border-white/5 hover:border-orange-500/30 transition-all group">
+       <div class="w-14 h-14 bg-orange-500/20 rounded-xl flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition-transform">
+        🔊
+       </div>
+       <h4 class="font-semibold text-lg mb-2">Dolby Atmos</h4>
+       <p class="text-gray-400 text-sm">Sistem audio premium yang menghadirkan suara dari segala arah</p>
+      </div>
+      <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] p-6 rounded-2xl border border-white/5 hover:border-yellow-500/30 transition-all group">
+       <div class="w-14 h-14 bg-yellow-500/20 rounded-xl flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition-transform">
+        💺
+       </div>
+       <h4 class="font-semibold text-lg mb-2">Kursi Premium</h4>
+       <p class="text-gray-400 text-sm">Kursi recliner mewah dengan legroom ekstra luas</p>
+      </div>
+      <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] p-6 rounded-2xl border border-white/5 hover:border-green-500/30 transition-all group">
+       <div class="w-14 h-14 bg-green-500/20 rounded-xl flex items-center justify-center text-3xl mb-4 group-hover:scale-110 transition-transform">
+        🍿
+       </div>
+       <h4 class="font-semibold text-lg mb-2">F&amp;B Premium</h4>
+       <p class="text-gray-400 text-sm">Snack &amp; minuman berkualitas dengan layanan antar ke kursi</p>
+      </div>
+     </div>
+    </div><!-- Now Showing Preview -->
+    <div class="max-w-7xl mx-auto px-4 pb-16">
+     <div class="flex items-center justify-between mb-8">
+      <h3 class="font-display text-4xl tracking-wide">SEDANG <span class="gradient-text">TAYANG</span></h3><button onclick="showPage('movies')" class="text-red-400 hover:text-red-300 flex items-center gap-2 transition-colors"> Lihat Semua 
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+       </svg></button>
+     </div>
+     <div id="home-movies" class="grid md:grid-cols-4 gap-6"><!-- Movies will be inserted here -->
+     </div>
+    </div>
+   </div><!-- Movies Page -->
+   <div id="page-movies" class="page pt-24 hidden">
+    <div class="max-w-7xl mx-auto px-4 pb-16">
+     <div class="mb-8">
+      <h2 class="font-display text-5xl tracking-wide mb-2">DAFTAR <span class="gradient-text">FILM</span></h2>
+      <p class="text-gray-400">Pilih film favorit Anda dan nikmati pengalaman menonton terbaik</p>
+     </div><!-- Filter -->
+     <div class="flex flex-wrap gap-3 mb-8"><button onclick="filterMovies('all')" class="filter-btn active bg-red-500 text-white px-6 py-2 rounded-full text-sm font-medium transition-all" data-filter="all">Semua</button> <button onclick="filterMovies('Action')" class="filter-btn bg-white/10 hover:bg-white/20 text-white px-6 py-2 rounded-full text-sm font-medium transition-all" data-filter="Action">Action</button> <button onclick="filterMovies('Horror')" class="filter-btn bg-white/10 hover:bg-white/20 text-white px-6 py-2 rounded-full text-sm font-medium transition-all" data-filter="Horror">Horror</button> <button onclick="filterMovies('Comedy')" class="filter-btn bg-white/10 hover:bg-white/20 text-white px-6 py-2 rounded-full text-sm font-medium transition-all" data-filter="Comedy">Comedy</button> <button onclick="filterMovies('Drama')" class="filter-btn bg-white/10 hover:bg-white/20 text-white px-6 py-2 rounded-full text-sm font-medium transition-all" data-filter="Drama">Drama</button> <button onclick="filterMovies('Animation')" class="filter-btn bg-white/10 hover:bg-white/20 text-white px-6 py-2 rounded-full text-sm font-medium transition-all" data-filter="Animation">Animation</button>
+     </div>
+     <div id="movies-grid" class="grid md:grid-cols-4 gap-6"><!-- Movies will be inserted here -->
+     </div>
+    </div>
+   </div><!-- Branches Page -->
+   <div id="page-branches" class="page pt-24 hidden">
+    <div class="max-w-7xl mx-auto px-4 pb-16">
+     <div class="mb-8">
+      <h2 class="font-display text-5xl tracking-wide mb-2">CABANG <span class="gradient-text">CINEMAMAX</span></h2>
+      <p class="text-gray-400">15 Cabang di Seluruh Indonesia dengan Fasilitas Premium</p>
+     </div>
+     <div id="branches-grid" class="grid md:grid-cols-3 gap-6"><!-- Branches will be inserted here -->
+     </div>
+    </div>
+   </div><!-- Branch Detail Page -->
+   <div id="page-branch-detail" class="page pt-24 hidden">
+    <div class="max-w-7xl mx-auto px-4 pb-16"><button onclick="showPage('branches')" class="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg> Kembali ke Daftar Cabang </button>
+     <div id="branch-detail-content"><!-- Branch detail will be inserted here -->
+     </div>
+    </div>
+   </div><!-- Movie Detail Page -->
+   <div id="page-detail" class="page pt-24 hidden">
+    <div id="movie-detail-content" class="max-w-7xl mx-auto px-4 pb-16"><!-- Content will be inserted here -->
+    </div>
+   </div><!-- Seat Selection Page -->
+   <div id="page-seats" class="page pt-24 hidden">
+    <div class="max-w-5xl mx-auto px-4 pb-16"><button onclick="goBack()" class="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg> Kembali </button>
+     <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-3xl p-8 border border-white/5">
+      <div id="seat-header" class="text-center mb-8"><!-- Header will be inserted here -->
+      </div><!-- Screen -->
+      <div class="mb-12">
+       <div class="screen h-3 rounded-t-full mx-auto w-3/4 mb-2"></div>
+       <p class="text-center text-gray-500 text-sm">LAYAR</p>
+      </div><!-- Seats Grid -->
+      <div id="seats-container" class="flex flex-col items-center gap-3 mb-8"><!-- Seats will be inserted here -->
+      </div><!-- Legend -->
+      <div class="flex justify-center gap-8 mb-8">
+       <div class="flex items-center gap-2">
+        <div class="w-6 h-6 bg-[#2a2a4e] rounded-md"></div><span class="text-sm text-gray-400">Tersedia</span>
+       </div>
+       <div class="flex items-center gap-2">
+        <div class="w-6 h-6 bg-gradient-to-br from-red-500 to-orange-500 rounded-md"></div><span class="text-sm text-gray-400">Dipilih</span>
+       </div>
+       <div class="flex items-center gap-2">
+        <div class="w-6 h-6 bg-gray-700 rounded-md"></div><span class="text-sm text-gray-400">Terisi</span>
+       </div>
+      </div><!-- Summary -->
+      <div id="seat-summary" class="bg-[#0f0f1a] rounded-2xl p-6"><!-- Summary will be inserted here -->
+      </div>
+     </div>
+    </div>
+   </div><!-- Checkout Page -->
+   <div id="page-checkout" class="page pt-24 hidden">
+    <div class="max-w-2xl mx-auto px-4 pb-16"><button onclick="showPage('seats')" class="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg> Kembali </button>
+     <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-3xl p-8 border border-white/5">
+      <h2 class="font-display text-3xl tracking-wide mb-6 text-center">KONFIRMASI <span class="gradient-text">PEMESANAN</span></h2>
+      <div id="checkout-summary" class="mb-8"><!-- Summary will be inserted here -->
+      </div>
+      <form id="checkout-form" class="space-y-4">
+       <div><label class="block text-sm text-gray-400 mb-2">Nama Lengkap</label> <input type="text" id="customer-name" required class="w-full bg-[#0f0f1a] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-red-500 focus:outline-none transition-colors" placeholder="Masukkan nama Anda">
+       </div>
+       <div><label class="block text-sm text-gray-400 mb-2">Email</label> <input type="email" id="customer-email" required class="w-full bg-[#0f0f1a] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-red-500 focus:outline-none transition-colors" placeholder="email@contoh.com">
+       </div>
+       <div><label class="block text-sm text-gray-400 mb-2">Nomor Telepon</label> <input type="tel" id="customer-phone" required class="w-full bg-[#0f0f1a] border border-white/10 rounded-xl px-4 py-3 text-white focus:border-red-500 focus:outline-none transition-colors" placeholder="08xxxxxxxxxx">
+       </div><button type="submit" id="submit-booking" class="w-full bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-semibold py-4 rounded-xl transition-all hover:scale-[1.02] shadow-lg shadow-red-500/30 mt-6"> Konfirmasi &amp; Bayar </button>
+      </form>
+     </div>
+    </div>
+   </div><!-- Bookings Page -->
+   <div id="page-bookings" class="page pt-24 hidden">
+    <div class="max-w-4xl mx-auto px-4 pb-16">
+     <div class="mb-8">
+      <h2 class="font-display text-5xl tracking-wide mb-2">TIKET <span class="gradient-text">SAYA</span></h2>
+      <p class="text-gray-400">Riwayat pemesanan tiket Anda</p>
+     </div>
+     <div id="bookings-list"><!-- Bookings will be inserted here -->
+     </div>
+    </div>
+   </div><!-- Success Modal -->
+   <div id="success-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm">
+    <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-3xl p-8 max-w-md mx-4 text-center animate-fade border border-white/10">
+     <div class="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+      <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+      </svg>
+     </div>
+     <h3 class="font-display text-3xl tracking-wide mb-2">PEMESANAN <span class="gradient-text">BERHASIL!</span></h3>
+     <p class="text-gray-400 mb-6">Tiket Anda telah berhasil dipesan. Silakan cek halaman Tiket Saya untuk melihat detail pemesanan.</p><button onclick="closeSuccessModal()" class="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl transition-all"> Lihat Tiket Saya </button>
+    </div>
+   </div><!-- Delete Confirmation Modal -->
+   <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm">
+    <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-3xl p-8 max-w-md mx-4 text-center animate-fade border border-white/10">
+     <div class="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+      <svg class="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+     </div>
+     <h3 class="font-display text-3xl tracking-wide mb-2">BATALKAN <span class="gradient-text">PESANAN?</span></h3>
+     <p class="text-gray-400 mb-6">Apakah Anda yakin ingin membatalkan pesanan ini? Tindakan ini tidak dapat dibatalkan.</p>
+     <div class="flex gap-4 justify-center"><button onclick="closeDeleteModal()" class="bg-white/10 hover:bg-white/20 text-white font-semibold px-6 py-3 rounded-xl transition-all"> Tidak </button> <button id="confirm-delete-btn" class="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-semibold px-6 py-3 rounded-xl transition-all"> Ya, Batalkan </button>
+     </div>
+    </div>
+   </div><!-- Loading Overlay -->
+   <div id="loading-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm">
+    <div class="text-center">
+     <div class="w-16 h-16 border-4 border-red-500/30 border-t-red-500 rounded-full animate-spin mx-auto mb-4"></div>
+     <p class="text-gray-400">Memproses...</p>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default Configuration
+    const defaultConfig = {
+      cinema_name: 'CINEMAMAX',
+      tagline: 'Experience The Magic',
+      promo_text: '🎬 Promo Spesial Hari Ini!',
+      background_color: '#0f0f1a',
+      surface_color: '#1a1a2e',
+      text_color: '#ffffff',
+      primary_color: '#ef4444',
+      secondary_color: '#f97316'
+    };
+
+    // Cinema Branches Data with Movies
+    const branches = [
+      {
+        id: 1,
+        name: 'CinemaMax Grand Indonesia',
+        location: 'Jakarta Pusat',
+        address: 'Grand Indonesia Shopping Town, West Mall Lt. 5',
+        studios: 12,
+        features: ['IMAX', '4DX', 'Dolby Atmos', 'Premium Seats'],
+        phone: '021-23581234',
+        hours: '10:00 - 23:00',
+        moviesAvailable: [1, 3, 4, 5, 9]
+      },
+      {
+        id: 2,
+        name: 'CinemaMax Pacific Place',
+        location: 'Jakarta Selatan',
+        address: 'Pacific Place Mall, Lt. 5, SCBD',
+        studios: 10,
+        features: ['IMAX', 'Dolby Atmos', 'Premium Seats'],
+        phone: '021-57903456',
+        hours: '10:00 - 23:00',
+        moviesAvailable: [1, 2, 5, 6, 9]
+      },
+      {
+        id: 3,
+        name: 'CinemaMax Taman Anggrek',
+        location: 'Jakarta Barat',
+        address: 'Central Park Mall, Lt. 5-6',
+        studios: 14,
+        features: ['IMAX', '4DX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '021-29343333',
+        hours: '10:00 - 23:00',
+        moviesAvailable: [1, 3, 4, 5, 6, 7, 8, 9]
+      },
+      {
+        id: 4,
+        name: 'CinemaMax Pondok Indah',
+        location: 'Jakarta Selatan',
+        address: 'Pondok Indah Mall 2, Lt. 4',
+        studios: 8,
+        features: ['Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '021-75911234',
+        hours: '10:00 - 22:00',
+        moviesAvailable: [2, 3, 5, 7, 8, 9]
+      },
+      {
+        id: 5,
+        name: 'CinemaMax Kelapa Gading',
+        location: 'Jakarta Utara',
+        address: 'Mall of Indonesia, Lt. 3',
+        studios: 11,
+        features: ['IMAX', '4DX', 'Dolby Atmos', 'Premium Seats'],
+        phone: '021-45844321',
+        hours: '10:00 - 23:00',
+        moviesAvailable: [1, 3, 4, 6, 8, 9]
+      },
+      {
+        id: 6,
+        name: 'CinemaMax Summarecon Bekasi',
+        location: 'Bekasi',
+        address: 'Summarecon Mall Bekasi, Lt. 3',
+        studios: 9,
+        features: ['4DX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '021-89453456',
+        hours: '10:00 - 22:00',
+        moviesAvailable: [1, 2, 4, 6, 8, 9]
+      },
+      {
+        id: 7,
+        name: 'CinemaMax Bintaro',
+        location: 'Tangerang Selatan',
+        address: 'Bintaro Jaya Xchange Mall, Lt. 2',
+        studios: 7,
+        features: ['Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '021-73456789',
+        hours: '10:00 - 22:00',
+        moviesAvailable: [2, 3, 5, 7, 8, 9]
+      },
+      {
+        id: 8,
+        name: 'CinemaMax Summarecon Serpong',
+        location: 'Tangerang Selatan',
+        address: 'Summarecon Mall Serpong, Lt. 3',
+        studios: 10,
+        features: ['IMAX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '021-29121234',
+        hours: '10:00 - 23:00',
+        moviesAvailable: [1, 3, 4, 5, 9]
+      },
+      {
+        id: 9,
+        name: 'CinemaMax Bandung Indah Plaza',
+        location: 'Bandung',
+        address: 'Bandung Indah Plaza, Lt. 4',
+        studios: 8,
+        features: ['4DX', 'Dolby Atmos', 'Premium Seats'],
+        phone: '022-42123456',
+        hours: '10:00 - 22:00',
+        moviesAvailable: [1, 2, 4, 6, 8, 9]
+      },
+      {
+        id: 10,
+        name: 'CinemaMax Trans Studio Bandung',
+        location: 'Bandung',
+        address: 'Trans Studio Mall Bandung, Lt. 3',
+        studios: 12,
+        features: ['IMAX', '4DX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '022-87234567',
+        hours: '10:00 - 23:00',
+        moviesAvailable: [1, 2, 3, 4, 5, 6, 7, 9]
+      },
+      {
+        id: 11,
+        name: 'CinemaMax Tunjungan Plaza',
+        location: 'Surabaya',
+        address: 'Tunjungan Plaza 4, Lt. 5',
+        studios: 10,
+        features: ['IMAX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '031-53456789',
+        hours: '10:00 - 22:00',
+        moviesAvailable: [1, 3, 4, 5, 7, 9]
+      },
+      {
+        id: 12,
+        name: 'CinemaMax Galaxy Mall',
+        location: 'Surabaya',
+        address: 'Galaxy Mall, Lt. 3',
+        studios: 7,
+        features: ['Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '031-74567890',
+        hours: '10:00 - 22:00',
+        moviesAvailable: [2, 3, 5, 7, 8, 9]
+      },
+      {
+        id: 13,
+        name: 'CinemaMax Lippo Mall Yogyakarta',
+        location: 'Yogyakarta',
+        address: 'Lippo Mall Kuta, Lt. 2',
+        studios: 6,
+        features: ['Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '0274-4567890',
+        hours: '10:00 - 22:00',
+        moviesAvailable: [2, 3, 5, 7, 8, 9]
+      },
+      {
+        id: 14,
+        name: 'CinemaMax Bali Galeria',
+        location: 'Bali',
+        address: 'Bali Galeria Mall, Lt. 3, Kuta',
+        studios: 8,
+        features: ['IMAX', 'Dolby Atmos', 'Premium Seats'],
+        phone: '0361-7654321',
+        hours: '10:00 - 23:00',
+        moviesAvailable: [1, 3, 4, 5, 6, 9]
+      },
+      {
+        id: 15,
+        name: 'CinemaMax Trans Studio Makassar',
+        location: 'Makassar',
+        address: 'Trans Studio Mall Makassar, Lt. 2',
+        studios: 9,
+        features: ['4DX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        phone: '0411-8765432',
+        hours: '10:00 - 22:00',
+        moviesAvailable: [1, 2, 4, 6, 7, 8, 9]
+      }
+    ];
+
+    // Movies Data with Real Posters and Studio Support
+    const movies = [
+      {
+        id: 1,
+        title: 'Venom: The Last Dance',
+        genre: 'Action',
+        duration: '109 min',
+        rating: '8.2',
+        ageRating: '13+',
+        poster: 'https://image.tmdb.org/t/p/w500/aosm8NMQ3UyoBVpSxyimorCQykC.jpg',
+        synopsis: 'Eddie dan Venom sedang dalam pelarian. Diburu oleh kedua dunia mereka, duo ini dipaksa membuat keputusan yang akan menutup tirai kisah mereka.',
+        director: 'Kelly Marcel',
+        cast: 'Tom Hardy, Chiwetel Ejiofor, Juno Temple',
+        studios: ['IMAX', '4DX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        showtimes: {
+          'IMAX': ['12:00', '15:00', '18:00', '21:00'],
+          '4DX': ['13:00', '16:00', '19:00', '22:00'],
+          'Dolby Atmos': ['10:30', '13:30', '16:30', '19:30', '22:30'],
+          'Premium Seats': ['11:00', '14:00', '17:00', '20:00'],
+          '7.1 Surround': ['10:00', '12:30', '15:30', '18:30', '21:30']
+        },
+        prices: {
+          'IMAX': 85000,
+          '4DX': 100000,
+          'Dolby Atmos': 60000,
+          'Premium Seats': 75000,
+          '7.1 Surround': 50000
+        }
+      },
+      {
+        id: 2,
+        title: 'Terrifier 3',
+        genre: 'Horror',
+        duration: '125 min',
+        rating: '7.8',
+        ageRating: '21+',
+        poster: 'https://image.tmdb.org/t/p/w500/63xYQj1BwRFielxsBDXvHIJyXVm.jpg',
+        synopsis: 'Art the Clown kembali untuk meneror penduduk Miles County pada malam Natal, membawa teror baru yang lebih mengerikan.',
+        director: 'Damien Leone',
+        cast: 'Lauren LaVera, David Howard Thornton',
+        studios: ['Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        showtimes: {
+          'Dolby Atmos': ['14:00', '17:00', '20:00', '23:00'],
+          'Premium Seats': ['15:00', '18:00', '21:00'],
+          '7.1 Surround': ['13:00', '16:00', '19:00', '22:00']
+        },
+        prices: {
+          'Dolby Atmos': 55000,
+          'Premium Seats': 70000,
+          '7.1 Surround': 45000
+        }
+      },
+      {
+        id: 3,
+        title: 'Moana 2',
+        genre: 'Animation',
+        duration: '100 min',
+        rating: '8.5',
+        ageRating: 'SU',
+        poster: 'https://image.tmdb.org/t/p/w500/yh64qw9mgXBvlaWDi7Q9tpUBAvH.jpg',
+        synopsis: 'Moana menerima panggilan misterius dari nenek moyangnya dan harus berlayar ke lautan lepas Oceania untuk petualangan yang berbahaya.',
+        director: 'David Derrick Jr.',
+        cast: 'Auliʻi Cravalho, Dwayne Johnson',
+        studios: ['IMAX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        showtimes: {
+          'IMAX': ['10:00', '12:30', '15:00', '17:30'],
+          'Dolby Atmos': ['09:30', '12:00', '14:30', '17:00', '19:30'],
+          'Premium Seats': ['11:00', '13:30', '16:00', '18:30'],
+          '7.1 Surround': ['10:30', '13:00', '15:30', '18:00', '20:30']
+        },
+        prices: {
+          'IMAX': 90000,
+          'Dolby Atmos': 65000,
+          'Premium Seats': 80000,
+          '7.1 Surround': 55000
+        }
+      },
+      {
+        id: 4,
+        title: 'Gladiator II',
+        genre: 'Action',
+        duration: '148 min',
+        rating: '8.0',
+        ageRating: '17+',
+        poster: 'https://image.tmdb.org/t/p/w500/2cxhvwyEwRlysAmRH4iodkvo0z5.jpg',
+        synopsis: 'Lucius, anak Lucilla, tumbuh menjadi gladiator dan berjuang untuk kemuliaan di arena, mengikuti jejak Maximus.',
+        director: 'Ridley Scott',
+        cast: 'Paul Mescal, Pedro Pascal, Denzel Washington',
+        studios: ['IMAX', '4DX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        showtimes: {
+          'IMAX': ['11:30', '15:00', '18:30', '22:00'],
+          '4DX': ['12:30', '16:00', '19:30'],
+          'Dolby Atmos': ['11:00', '14:30', '18:00', '21:30'],
+          'Premium Seats': ['12:00', '15:30', '19:00', '22:30'],
+          '7.1 Surround': ['10:30', '14:00', '17:30', '21:00']
+        },
+        prices: {
+          'IMAX': 95000,
+          '4DX': 110000,
+          'Dolby Atmos': 65000,
+          'Premium Seats': 80000,
+          '7.1 Surround': 55000
+        }
+      },
+      {
+        id: 5,
+        title: 'Wicked',
+        genre: 'Drama',
+        duration: '160 min',
+        rating: '8.7',
+        ageRating: 'SU',
+        poster: 'https://image.tmdb.org/t/p/w500/xDGbZ0JJ3mYaGKy4Nzd9Kph6M9L.jpg',
+        synopsis: 'Kisah persahabatan tak terduga antara Elphaba dan Glinda di negeri Oz, sebelum Dorothy datang.',
+        director: 'Jon M. Chu',
+        cast: 'Cynthia Erivo, Ariana Grande',
+        studios: ['IMAX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        showtimes: {
+          'IMAX': ['10:30', '14:00', '17:30', '21:00'],
+          'Dolby Atmos': ['11:00', '14:30', '18:00', '21:30'],
+          'Premium Seats': ['10:00', '13:30', '17:00', '20:30'],
+          '7.1 Surround': ['12:00', '15:30', '19:00', '22:30']
+        },
+        prices: {
+          'IMAX': 90000,
+          'Dolby Atmos': 65000,
+          'Premium Seats': 80000,
+          '7.1 Surround': 55000
+        }
+      },
+      {
+        id: 6,
+        title: 'Kraven the Hunter',
+        genre: 'Action',
+        duration: '127 min',
+        rating: '7.5',
+        ageRating: '17+',
+        poster: 'https://image.tmdb.org/t/p/w500/i47ILuR5TmY7gPDATPjVpcI61uT.jpg',
+        synopsis: 'Sergei Kravinoff menjadi salah satu pemburu terhebat di dunia setelah mendapat kekuatan dari ritual singa yang misterius.',
+        director: 'J.C. Chandor',
+        cast: 'Aaron Taylor-Johnson, Russell Crowe',
+        studios: ['IMAX', '4DX', 'Dolby Atmos', '7.1 Surround'],
+        showtimes: {
+          'IMAX': ['13:00', '16:00', '19:00', '22:00'],
+          '4DX': ['14:00', '17:00', '20:00', '23:00'],
+          'Dolby Atmos': ['12:30', '15:30', '18:30', '21:30'],
+          '7.1 Surround': ['11:30', '14:30', '17:30', '20:30']
+        },
+        prices: {
+          'IMAX': 85000,
+          '4DX': 100000,
+          'Dolby Atmos': 60000,
+          '7.1 Surround': 50000
+        }
+      },
+      {
+        id: 7,
+        title: 'Heretic',
+        genre: 'Horror',
+        duration: '110 min',
+        rating: '7.9',
+        ageRating: '17+',
+        poster: 'https://image.tmdb.org/t/p/w500/n1ZhSEfqr9fL7ib5Wy8s9dDNvOg.jpg',
+        synopsis: 'Dua misionaris muda terjebak dalam permainan psikologis mengerikan dengan seorang pria misterius yang mempertanyakan iman mereka.',
+        director: 'Scott Beck, Bryan Woods',
+        cast: 'Hugh Grant, Sophie Thatcher',
+        studios: ['Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        showtimes: {
+          'Dolby Atmos': ['15:00', '18:00', '21:00'],
+          'Premium Seats': ['16:00', '19:00', '22:00'],
+          '7.1 Surround': ['14:00', '17:00', '20:00', '23:00']
+        },
+        prices: {
+          'Dolby Atmos': 55000,
+          'Premium Seats': 70000,
+          '7.1 Surround': 45000
+        }
+      },
+      {
+        id: 8,
+        title: 'Red One',
+        genre: 'Comedy',
+        duration: '123 min',
+        rating: '7.3',
+        ageRating: '13+',
+        poster: 'https://image.tmdb.org/t/p/w500/cdqLnri3NEGcmfnqwk2TSIYtddg.jpg',
+        synopsis: 'Kepala keamanan Kutub Utara harus bekerja sama dengan pemburu bayaran untuk menemukan Santa Claus yang diculik.',
+        director: 'Jake Kasdan',
+        cast: 'Dwayne Johnson, Chris Evans',
+        studios: ['4DX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        showtimes: {
+          '4DX': ['11:00', '14:00', '17:00', '20:00'],
+          'Dolby Atmos': ['10:30', '13:30', '16:30', '19:30'],
+          'Premium Seats': ['12:00', '15:00', '18:00', '21:00'],
+          '7.1 Surround': ['10:00', '13:00', '16:00', '19:00', '22:00']
+        },
+        prices: {
+          '4DX': 95000,
+          'Dolby Atmos': 60000,
+          'Premium Seats': 75000,
+          '7.1 Surround': 50000
+        }
+      },
+      {
+        id: 9,
+        title: 'Human VS Kecoa',
+        genre: 'Comedy',
+        duration: '95 min',
+        rating: '9.0',
+        ageRating: '13+',
+        poster: 'https://hvskecoa.edgeone.app/Human%20vs%20Kecoa_%20Battle%20in%20Kitchen.png',
+        synopsis: 'Pertempuran epik antara manusia dan kecoa di dapur yang penuh ketegangan, humor, dan drama kehidupan. Sebuah kisah yang mengharukan tentang survival dan keberanian menghadapi musuh terkecil namun paling menakutkan.',
+        director: 'Achmad Wildan',
+        cast: 'Achmad Wildan, Luna Maya, Chicco Jerikho',
+        studios: ['IMAX', '4DX', 'Dolby Atmos', 'Premium Seats', '7.1 Surround'],
+        showtimes: {
+          'IMAX': ['10:00', '13:00', '16:00', '19:00', '22:00'],
+          '4DX': ['11:30', '14:30', '17:30', '20:30', '23:00'],
+          'Dolby Atmos': ['10:30', '13:30', '16:30', '19:30', '22:30'],
+          'Premium Seats': ['11:00', '14:00', '17:00', '20:00', '23:00'],
+          '7.1 Surround': ['09:30', '12:30', '15:30', '18:30', '21:30']
+        },
+        prices: {
+          'IMAX': 85000,
+          '4DX': 100000,
+          'Dolby Atmos': 60000,
+          'Premium Seats': 75000,
+          '7.1 Surround': 50000
+        }
+      }
+    ];
+
+    // State
+    let currentPage = 'home';
+    let selectedMovie = null;
+    let selectedStudio = null;
+    let selectedShowtime = null;
+    let selectedBranch = null;
+    let selectedSeats = [];
+    let bookedSeats = {};
+    let bookings = [];
+    let currentFilter = 'all';
+    let deleteTargetBooking = null;
+
+    // Generate random booked seats for each movie/studio/showtime
+    movies.forEach(movie => {
+      movie.studios.forEach(studio => {
+        const times = movie.showtimes[studio] || [];
+        times.forEach(time => {
+          const key = `${movie.id}-${studio}-${time}`;
+          const numBooked = Math.floor(Math.random() * 20) + 5;
+          bookedSeats[key] = [];
+          for (let i = 0; i < numBooked; i++) {
+            const row = String.fromCharCode(65 + Math.floor(Math.random() * 8));
+            const seat = Math.floor(Math.random() * 12) + 1;
+            const seatId = `${row}${seat}`;
+            if (!bookedSeats[key].includes(seatId)) {
+              bookedSeats[key].push(seatId);
+            }
+          }
+        });
+      });
+    });
+
+    // Toast notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+      toast.className = `toast ${bgColor} text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-3`;
+      const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+      toast.innerHTML = `<span class="text-lg">${icon}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Loading overlay
+    function showLoading(show) {
+      const overlay = document.getElementById('loading-overlay');
+      overlay.style.display = show ? 'flex' : 'none';
+    }
+
+    // Page navigation
+    function showPage(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`page-${page}`).classList.remove('hidden');
+      currentPage = page;
+      window.scrollTo(0, 0);
+      
+      if (page === 'movies') renderMovies();
+      if (page === 'home') renderHomeMovies();
+      if (page === 'bookings') renderBookings();
+      if (page === 'branches') renderBranches();
+    }
+
+    function goBack() {
+      if (currentPage === 'seats') {
+        showMovieDetail(selectedMovie.id);
+      } else if (currentPage === 'detail') {
+        showPage('movies');
+      }
+    }
+
+    // Filter movies
+    function filterMovies(genre) {
+      currentFilter = genre;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-red-500');
+        btn.classList.add('bg-white/10');
+      });
+      document.querySelector(`.filter-btn[data-filter="${genre}"]`).classList.add('active', 'bg-red-500');
+      document.querySelector(`.filter-btn[data-filter="${genre}"]`).classList.remove('bg-white/10');
+      renderMovies();
+    }
+
+    // Get studio badge color
+    function getStudioBadgeColor(studio) {
+      const colors = {
+        'IMAX': 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+        '4DX': 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+        'Dolby Atmos': 'bg-green-500/20 text-green-400 border-green-500/30',
+        'Premium Seats': 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
+        '7.1 Surround': 'bg-gray-500/20 text-gray-400 border-gray-500/30'
+      };
+      return colors[studio] || 'bg-white/10 text-white border-white/20';
+    }
+
+    // Render branches
+    function renderBranches() {
+      const container = document.getElementById('branches-grid');
+      container.innerHTML = branches.map((branch, i) => `
+        <div class="branch-card bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-2xl p-6 border border-white/5 animate-fade cursor-pointer hover:border-red-500/30" style="animation-delay: ${i * 0.1}s" onclick="showBranchDetail(${branch.id})">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <h3 class="font-display text-2xl tracking-wide mb-1">${branch.name}</h3>
+              <p class="text-red-400 text-sm flex items-center gap-2">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
+                ${branch.location}
+              </p>
+            </div>
+            <span class="bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-sm font-medium">${branch.studios} Studio</span>
+          </div>
+          
+          <p class="text-gray-400 text-sm mb-4">${branch.address}</p>
+          
+          <div class="mb-4">
+            <p class="text-xs text-gray-500 mb-2">Fasilitas:</p>
+            <div class="flex flex-wrap gap-2">
+              ${branch.features.map(feature => `
+                <span class="border ${getStudioBadgeColor(feature)} px-2 py-1 rounded-lg text-xs font-medium">${feature}</span>
+              `).join('')}
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
+            <div>
+              <p class="text-xs text-gray-500">Film Tersedia</p>
+              <p class="text-sm font-medium">${branch.moviesAvailable.length} Film</p>
+            </div>
+            <div>
+              <p class="text-xs text-gray-500">Jam Operasional</p>
+              <p class="text-sm font-medium">${branch.hours}</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Show branch detail
+    function showBranchDetail(branchId) {
+      const branch = branches.find(b => b.id === branchId);
+      if (!branch) return;
+      
+      const branchMovies = movies.filter(m => branch.moviesAvailable.includes(m.id));
+      
+      const container = document.getElementById('branch-detail-content');
+      container.innerHTML = `
+        <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-3xl p-8 border border-white/5 mb-8">
+          <div class="flex flex-wrap items-start justify-between gap-6 mb-6">
+            <div>
+              <h2 class="font-display text-4xl tracking-wide mb-2">${branch.name}</h2>
+              <p class="text-red-400 text-lg flex items-center gap-2 mb-2">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
+                ${branch.location}
+              </p>
+              <p class="text-gray-400">${branch.address}</p>
+            </div>
+            <div class="text-right">
+              <span class="bg-red-500/20 text-red-400 px-4 py-2 rounded-full text-lg font-medium block mb-2">${branch.studios} Studio</span>
+              <p class="text-gray-400 text-sm">${branch.moviesAvailable.length} Film Tersedia</p>
+            </div>
+          </div>
+          
+          <div class="grid md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-[#0f0f1a] rounded-xl p-4">
+              <p class="text-gray-500 text-sm mb-1">Telepon</p>
+              <p class="font-semibold">${branch.phone}</p>
+            </div>
+            <div class="bg-[#0f0f1a] rounded-xl p-4">
+              <p class="text-gray-500 text-sm mb-1">Jam Operasional</p>
+              <p class="font-semibold">${branch.hours}</p>
+            </div>
+            <div class="bg-[#0f0f1a] rounded-xl p-4">
+              <p class="text-gray-500 text-sm mb-1">Jumlah Studio</p>
+              <p class="font-semibold">${branch.studios} Studio Premium</p>
+            </div>
+          </div>
+          
+          <div>
+            <p class="text-sm text-gray-500 mb-3">Fasilitas yang Tersedia:</p>
+            <div class="flex flex-wrap gap-2">
+              ${branch.features.map(feature => `
+                <span class="border ${getStudioBadgeColor(feature)} px-4 py-2 rounded-xl text-sm font-medium">${feature}</span>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        
+        <div>
+          <h3 class="font-display text-3xl tracking-wide mb-6">FILM YANG SEDANG <span class="gradient-text">TAYANG</span></h3>
+          <div class="grid md:grid-cols-4 gap-6">
+            ${branchMovies.map((movie, i) => renderMovieCard(movie, i)).join('')}
+          </div>
+        </div>
+      `;
+      
+      showPage('branch-detail');
+    }
+
+    // Render movie card
+    function renderMovieCard(movie, index) {
+      return `
+        <div class="movie-card bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-2xl overflow-hidden border border-white/5 cursor-pointer animate-fade" 
+             style="animation-delay: ${index * 0.1}s" onclick="showMovieDetail(${movie.id})">
+          <div class="relative h-80 overflow-hidden bg-gray-900">
+            <img src="${movie.poster}" alt="${movie.title}" loading="lazy" class="w-full h-full object-cover" onerror="this.src=''; this.alt='Poster tidak tersedia'; this.style.display='none'; this.parentElement.innerHTML='<div class=\'w-full h-full flex items-center justify-center text-6xl\'>🎬</div>';">
+            <div class="absolute top-3 right-3 bg-black/50 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1">
+              <span class="text-yellow-400">⭐</span>
+              <span class="text-sm font-medium">${movie.rating}</span>
+            </div>
+            <div class="absolute top-3 left-3 bg-red-500 px-2 py-1 rounded-lg text-xs font-bold">${movie.ageRating}</div>
+            <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3">
+              <div class="flex flex-wrap gap-1">
+                ${movie.studios.slice(0, 3).map(studio => `
+                  <span class="text-xs px-2 py-0.5 rounded bg-white/20 backdrop-blur-sm">${studio}</span>
+                `).join('')}
+                ${movie.studios.length > 3 ? `<span class="text-xs px-2 py-0.5 rounded bg-white/20 backdrop-blur-sm">+${movie.studios.length - 3}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="p-4">
+            <h4 class="font-semibold text-lg mb-1 line-clamp-1">${movie.title}</h4>
+            <div class="flex items-center gap-3 text-sm text-gray-400 mb-3">
+              <span>${movie.genre}</span>
+              <span>•</span>
+              <span>${movie.duration}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-red-400 font-semibold">Mulai Rp ${Math.min(...Object.values(movie.prices)).toLocaleString('id-ID')}</span>
+              <button class="bg-red-500/20 hover:bg-red-500 text-red-400 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-all">
+                Beli Tiket
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Render home movies
+    function renderHomeMovies() {
+      const container = document.getElementById('home-movies');
+      container.innerHTML = movies.slice(0, 4).map((movie, i) => renderMovieCard(movie, i)).join('');
+    }
+
+    // Render movies
+    function renderMovies() {
+      const container = document.getElementById('movies-grid');
+      const filtered = currentFilter === 'all' ? movies : movies.filter(m => m.genre === currentFilter);
+      container.innerHTML = filtered.map((movie, i) => renderMovieCard(movie, i)).join('');
+    }
+
+    // Show movie detail
+    function showMovieDetail(movieId) {
+      selectedMovie = movies.find(m => m.id === movieId);
+      selectedStudio = null;
+      selectedShowtime = null;
+      selectedSeats = [];
+      selectedBranch = null;
+      
+      const container = document.getElementById('movie-detail-content');
+      container.innerHTML = `
+        <button onclick="showPage('movies')" class="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          Kembali
+        </button>
+        
+        <div class="grid md:grid-cols-3 gap-8">
+          <div class="md:col-span-1">
+            <div class="relative rounded-2xl overflow-hidden">
+              <img src="${selectedMovie.poster}" alt="${selectedMovie.title}" loading="lazy" class="w-full h-auto" onerror="this.src=''; this.alt='Poster tidak tersedia'; this.style.display='none'; this.parentElement.innerHTML='<div class=\'w-full h-96 bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl flex items-center justify-center text-9xl\'>🎬</div>';">
+              <div class="absolute top-4 right-4 bg-black/50 backdrop-blur-sm px-3 py-2 rounded-xl flex items-center gap-2">
+                <span class="text-yellow-400 text-lg">⭐</span>
+                <span class="font-semibold">${selectedMovie.rating}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="md:col-span-2">
+            <div class="flex items-start gap-3 mb-4">
+              <span class="bg-red-500 px-3 py-1 rounded-lg text-sm font-bold">${selectedMovie.ageRating}</span>
+              <span class="bg-white/10 px-3 py-1 rounded-lg text-sm">${selectedMovie.genre}</span>
+              <span class="bg-white/10 px-3 py-1 rounded-lg text-sm">${selectedMovie.duration}</span>
+            </div>
+            
+            <h2 class="font-display text-4xl tracking-wide mb-4">${selectedMovie.title}</h2>
+            <p class="text-gray-300 mb-6">${selectedMovie.synopsis}</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+              <div>
+                <p class="text-gray-500 text-sm">Sutradara</p>
+                <p class="font-medium">${selectedMovie.director}</p>
+              </div>
+              <div>
+                <p class="text-gray-500 text-sm">Pemeran</p>
+                <p class="font-medium">${selectedMovie.cast}</p>
+              </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-2xl p-6 border border-white/5">
+              <h3 class="font-semibold mb-4">Format Studio yang Tersedia</h3>
+              <div class="grid grid-cols-2 gap-3 mb-6">
+                ${selectedMovie.studios.map(studio => `
+                  <button onclick="selectStudio('${studio}')" class="studio-btn border-2 ${getStudioBadgeColor(studio)} px-4 py-3 rounded-xl transition-all text-left" data-studio="${studio}">
+                    <div class="font-semibold mb-1">${studio}</div>
+                    <div class="text-xs opacity-70">Rp ${selectedMovie.prices[studio].toLocaleString('id-ID')}</div>
+                  </button>
+                `).join('')}
+              </div>
+              
+              <div id="showtime-section" class="hidden">
+                <h3 class="font-semibold mb-4">Pilih Jadwal Tayang</h3>
+                <div class="flex flex-wrap gap-3 mb-6" id="showtime-buttons">
+                  <!-- Showtimes will be inserted here -->
+                </div>
+              </div>
+              
+              <div id="branch-section" class="hidden">
+                <h3 class="font-semibold mb-4">Pilih Cabang</h3>
+                <div class="grid gap-3 mb-6" id="branch-buttons">
+                  <!-- Branches will be inserted here -->
+                </div>
+              </div>
+              
+              <div class="flex items-center justify-between pt-6 border-t border-white/10">
+                <div id="price-display">
+                  <p class="text-gray-400 text-sm">Pilih format studio terlebih dahulu</p>
+                </div>
+                <button id="select-seat-btn" onclick="showSeatSelection()" disabled class="bg-gray-700 text-gray-400 cursor-not-allowed font-semibold px-8 py-4 rounded-xl transition-all">
+                  Pilih Kursi
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      showPage('detail');
+    }
+
+    // Select studio
+    function selectStudio(studio) {
+      selectedStudio = studio;
+      selectedShowtime = null;
+      selectedBranch = null;
+      
+      document.querySelectorAll('.studio-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-red-500', 'bg-red-500/10');
+      });
+      const activeBtn = document.querySelector(`.studio-btn[data-studio="${studio}"]`);
+      activeBtn.classList.add('ring-2', 'ring-red-500', 'bg-red-500/10');
+      
+      // Show showtimes
+      const showtimeSection = document.getElementById('showtime-section');
+      const showtimeButtons = document.getElementById('showtime-buttons');
+      const times = selectedMovie.showtimes[studio] || [];
+      
+      showtimeButtons.innerHTML = times.map(time => `
+        <button onclick="selectShowtime('${time}')" class="showtime-btn bg-[#0f0f1a] hover:bg-red-500/20 border border-white/10 hover:border-red-500 px-6 py-3 rounded-xl transition-all" data-time="${time}">
+          <span class="block text-lg font-semibold">${time}</span>
+          <span class="block text-xs text-gray-400">WIB</span>
+        </button>
+      `).join('');
+      
+      showtimeSection.classList.remove('hidden');
+      document.getElementById('branch-section').classList.add('hidden');
+      
+      // Update price display
+      document.getElementById('price-display').innerHTML = `
+        <p class="text-gray-400 text-sm">Harga Tiket</p>
+        <p class="text-2xl font-bold gradient-text">Rp ${selectedMovie.prices[studio].toLocaleString('id-ID')}</p>
+      `;
+      
+      disableSelectSeatButton();
+    }
+
+    // Select showtime
+    function selectShowtime(time) {
+      selectedShowtime = time;
+      selectedBranch = null;
+      
+      document.querySelectorAll('.showtime-btn').forEach(btn => {
+        btn.classList.remove('bg-red-500', 'border-red-500');
+        btn.classList.add('bg-[#0f0f1a]', 'border-white/10');
+      });
+      const activeBtn = document.querySelector(`.showtime-btn[data-time="${time}"]`);
+      activeBtn.classList.add('bg-red-500', 'border-red-500');
+      activeBtn.classList.remove('bg-[#0f0f1a]', 'border-white/10');
+      
+      // Show branches that support this studio
+      const branchSection = document.getElementById('branch-section');
+      const branchButtons = document.getElementById('branch-buttons');
+      const availableBranches = branches.filter(b => b.features.includes(selectedStudio));
+      
+      branchButtons.innerHTML = availableBranches.map(branch => `
+        <button onclick="selectBranch(${branch.id})" class="branch-btn bg-[#0f0f1a] hover:bg-red-500/20 border border-white/10 hover:border-red-500 px-4 py-3 rounded-xl transition-all text-left" data-branch="${branch.id}">
+          <div class="font-semibold">${branch.name}</div>
+          <div class="text-xs text-gray-400">${branch.location}</div>
+        </button>
+      `).join('');
+      
+      branchSection.classList.remove('hidden');
+      disableSelectSeatButton();
+    }
+
+    // Select branch
+    function selectBranch(branchId) {
+      selectedBranch = branches.find(b => b.id === branchId);
+      
+      document.querySelectorAll('.branch-btn').forEach(btn => {
+        btn.classList.remove('bg-red-500', 'border-red-500');
+        btn.classList.add('bg-[#0f0f1a]', 'border-white/10');
+      });
+      const activeBtn = document.querySelector(`.branch-btn[data-branch="${branchId}"]`);
+      activeBtn.classList.add('bg-red-500', 'border-red-500');
+      activeBtn.classList.remove('bg-[#0f0f1a]', 'border-white/10');
+      
+      enableSelectSeatButton();
+    }
+
+    function disableSelectSeatButton() {
+      const btn = document.getElementById('select-seat-btn');
+      btn.disabled = true;
+      btn.className = 'bg-gray-700 text-gray-400 cursor-not-allowed font-semibold px-8 py-4 rounded-xl transition-all';
+    }
+
+    function enableSelectSeatButton() {
+      const btn = document.getElementById('select-seat-btn');
+      btn.disabled = false;
+      btn.className = 'bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-semibold px-8 py-4 rounded-xl transition-all hover:scale-105 shadow-lg shadow-red-500/30';
+    }
+
+    // Show seat selection
+    function showSeatSelection() {
+      if (!selectedShowtime || !selectedStudio || !selectedBranch) return;
+      
+      selectedSeats = [];
+      const key = `${selectedMovie.id}-${selectedStudio}-${selectedShowtime}`;
+      const booked = bookedSeats[key] || [];
+      
+      document.getElementById('seat-header').innerHTML = `
+        <h2 class="font-display text-3xl tracking-wide mb-2">${selectedMovie.title}</h2>
+        <p class="text-gray-400">${selectedStudio} • ${selectedShowtime} WIB</p>
+        <p class="text-gray-500 text-sm">${selectedBranch.name}</p>
+      `;
+      
+      const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+      const seatsPerRow = 12;
+      
+      let seatsHTML = '';
+      rows.forEach(row => {
+        seatsHTML += `<div class="flex items-center gap-2">
+          <span class="w-6 text-gray-500 text-sm">${row}</span>
+          <div class="flex gap-2">`;
+        
+        for (let i = 1; i <= seatsPerRow; i++) {
+          const seatId = `${row}${i}`;
+          const isBooked = booked.includes(seatId);
+          const seatClass = isBooked ? 'bg-gray-700 cursor-not-allowed' : 'bg-[#2a2a4e] hover:bg-red-500/50 cursor-pointer';
+          
+          seatsHTML += `<button class="seat w-8 h-8 rounded-md text-xs font-medium ${seatClass} ${isBooked ? 'booked' : ''}" 
+                        data-seat="${seatId}" ${isBooked ? 'disabled' : `onclick="toggleSeat('${seatId}')"`}>${i}</button>`;
+          
+          if (i === 4 || i === 8) seatsHTML += '<div class="w-4"></div>';
+        }
+        
+        seatsHTML += `</div>
+          <span class="w-6 text-gray-500 text-sm">${row}</span>
+        </div>`;
+      });
+      
+      document.getElementById('seats-container').innerHTML = seatsHTML;
+      updateSeatSummary();
+      showPage('seats');
+    }
+
+    // Toggle seat selection
+    function toggleSeat(seatId) {
+      const seatBtn = document.querySelector(`.seat[data-seat="${seatId}"]`);
+      
+      if (selectedSeats.includes(seatId)) {
+        selectedSeats = selectedSeats.filter(s => s !== seatId);
+        seatBtn.classList.remove('selected', 'bg-gradient-to-br', 'from-red-500', 'to-orange-500');
+        seatBtn.classList.add('bg-[#2a2a4e]');
+      } else {
+        if (selectedSeats.length >= 8) {
+          showToast('Maksimal 8 kursi per pemesanan', 'error');
+          return;
+        }
+        selectedSeats.push(seatId);
+        seatBtn.classList.add('selected', 'bg-gradient-to-br', 'from-red-500', 'to-orange-500');
+        seatBtn.classList.remove('bg-[#2a2a4e]');
+      }
+      
+      updateSeatSummary();
+    }
+
+    // Update seat summary
+    function updateSeatSummary() {
+      const totalPrice = selectedSeats.length * selectedMovie.prices[selectedStudio];
+      
+      document.getElementById('seat-summary').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-gray-400 text-sm mb-1">Kursi Dipilih</p>
+            <p class="font-semibold text-lg">${selectedSeats.length > 0 ? selectedSeats.sort().join(', ') : '-'}</p>
+          </div>
+          <div>
+            <p class="text-gray-400 text-sm mb-1">Jumlah Tiket</p>
+            <p class="font-semibold text-lg">${selectedSeats.length}</p>
+          </div>
+          <div>
+            <p class="text-gray-400 text-sm mb-1">Total Harga</p>
+            <p class="font-bold text-2xl gradient-text">Rp ${totalPrice.toLocaleString('id-ID')}</p>
+          </div>
+          <button onclick="proceedToCheckout()" ${selectedSeats.length === 0 ? 'disabled' : ''} 
+                  class="${selectedSeats.length > 0 ? 'bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 hover:scale-105 shadow-lg shadow-red-500/30' : 'bg-gray-700 cursor-not-allowed'} text-white font-semibold px-8 py-4 rounded-xl transition-all">
+            Lanjut ke Pembayaran
+          </button>
+        </div>
+      `;
+    }
+
+    // Proceed to checkout
+    function proceedToCheckout() {
+      if (selectedSeats.length === 0) return;
+      
+      const totalPrice = selectedSeats.length * selectedMovie.prices[selectedStudio];
+      
+      document.getElementById('checkout-summary').innerHTML = `
+        <div class="bg-[#0f0f1a] rounded-xl p-6 space-y-4">
+          <div class="flex justify-between">
+            <span class="text-gray-400">Film</span>
+            <span class="font-medium">${selectedMovie.title}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-400">Format</span>
+            <span class="font-medium">${selectedStudio}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-400">Jadwal</span>
+            <span class="font-medium">${selectedShowtime} WIB</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-400">Cabang</span>
+            <span class="font-medium">${selectedBranch.name}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-400">Kursi</span>
+            <span class="font-medium">${selectedSeats.sort().join(', ')}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-400">Harga per Tiket</span>
+            <span class="font-medium">Rp ${selectedMovie.prices[selectedStudio].toLocaleString('id-ID')}</span>
+          </div>
+          <div class="border-t border-white/10 pt-4 flex justify-between">
+            <span class="text-gray-400">Total Pembayaran</span>
+            <span class="font-bold text-xl gradient-text">Rp ${totalPrice.toLocaleString('id-ID')}</span>
+          </div>
+        </div>
+      `;
+      
+      showPage('checkout');
+    }
+
+    // Handle checkout form
+    document.getElementById('checkout-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      if (bookings.length >= 999) {
+        showToast('Batas maksimum 999 pesanan tercapai. Silakan hapus pesanan lama terlebih dahulu.', 'error');
+        return;
+      }
+      
+      const customerName = document.getElementById('customer-name').value;
+      const totalPrice = selectedSeats.length * selectedMovie.prices[selectedStudio];
+      
+      const booking = {
+        booking_id: 'CMX' + Date.now().toString(36).toUpperCase(),
+        movie_title: selectedMovie.title,
+        showtime: selectedShowtime,
+        studio: selectedStudio,
+        cinema_branch: selectedBranch.name,
+        seats: selectedSeats.sort().join(', '),
+        total_price: totalPrice,
+        customer_name: customerName,
+        booking_date: new Date().toISOString()
+      };
+      
+      showLoading(true);
+      document.getElementById('submit-booking').disabled = true;
+      
+      if (window.dataSdk) {
+        const result = await window.dataSdk.create(booking);
+        showLoading(false);
+        document.getElementById('submit-booking').disabled = false;
+        
+        if (result.isOk) {
+          const key = `${selectedMovie.id}-${selectedStudio}-${selectedShowtime}`;
+          bookedSeats[key] = [...(bookedSeats[key] || []), ...selectedSeats];
+          
+          document.getElementById('checkout-form').reset();
+          document.getElementById('success-modal').style.display = 'flex';
+        } else {
+          showToast('Gagal membuat pesanan. Silakan coba lagi.', 'error');
+        }
+      }
+    });
+
+    // Close success modal
+    function closeSuccessModal() {
+      document.getElementById('success-modal').style.display = 'none';
+      selectedMovie = null;
+      selectedStudio = null;
+      selectedShowtime = null;
+      selectedBranch = null;
+      selectedSeats = [];
+      showPage('bookings');
+    }
+
+    // Show delete confirmation
+    function showDeleteConfirmation(booking) {
+      deleteTargetBooking = booking;
+      document.getElementById('delete-modal').style.display = 'flex';
+    }
+
+    // Close delete modal
+    function closeDeleteModal() {
+      deleteTargetBooking = null;
+      document.getElementById('delete-modal').style.display = 'none';
+    }
+
+    // Confirm delete
+    document.getElementById('confirm-delete-btn').addEventListener('click', async function() {
+      if (!deleteTargetBooking || !window.dataSdk) return;
+      
+      showLoading(true);
+      this.disabled = true;
+      
+      const result = await window.dataSdk.delete(deleteTargetBooking);
+      
+      showLoading(false);
+      this.disabled = false;
+      closeDeleteModal();
+      
+      if (result.isOk) {
+        showToast('Pesanan berhasil dibatalkan');
+      } else {
+        showToast('Gagal membatalkan pesanan', 'error');
+      }
+    });
+
+    // Render bookings
+    function renderBookings() {
+      const container = document.getElementById('bookings-list');
+      
+      if (bookings.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-16">
+            <div class="w-24 h-24 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-6">
+              <span class="text-5xl opacity-50">🎫</span>
+            </div>
+            <h3 class="text-xl font-semibold mb-2">Belum Ada Tiket</h3>
+            <p class="text-gray-400 mb-6">Anda belum memiliki pesanan tiket</p>
+            <button onclick="showPage('movies')" class="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-semibold px-8 py-3 rounded-xl transition-all">
+              Pesan Tiket Sekarang
+            </button>
+          </div>
+        `;
+        return;
+      }
+      
+      container.innerHTML = bookings.map((booking, i) => {
+        const bookingDate = new Date(booking.booking_date);
+        const formattedDate = bookingDate.toLocaleDateString('id-ID', { 
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        });
+        
+        return `
+          <div class="bg-gradient-to-br from-[#1a1a2e] to-[#16162a] rounded-2xl p-6 border border-white/5 mb-4 animate-fade" style="animation-delay: ${i * 0.1}s">
+            <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+              <div>
+                <span class="text-xs text-gray-500">Booking ID</span>
+                <p class="font-mono text-sm text-red-400">${booking.booking_id}</p>
+              </div>
+              <span class="bg-green-500/20 text-green-400 px-3 py-1 rounded-full text-sm">Confirmed</span>
+            </div>
+            
+            <h3 class="font-display text-2xl tracking-wide mb-2">${booking.movie_title}</h3>
+            <p class="text-gray-400 text-sm mb-4">${booking.cinema_branch}</p>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+              <div>
+                <span class="text-xs text-gray-500 block">Format</span>
+                <span class="font-medium">${booking.studio}</span>
+              </div>
+              <div>
+                <span class="text-xs text-gray-500 block">Tanggal</span>
+                <span class="font-medium">${formattedDate}</span>
+              </div>
+              <div>
+                <span class="text-xs text-gray-500 block">Waktu</span>
+                <span class="font-medium">${booking.showtime} WIB</span>
+              </div>
+              <div>
+                <span class="text-xs text-gray-500 block">Kursi</span>
+                <span class="font-medium">${booking.seats}</span>
+              </div>
+            </div>
+            
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
+              <div>
+                <span class="text-xs text-gray-500 block">Total Pembayaran</span>
+                <span class="font-bold text-xl gradient-text">Rp ${booking.total_price.toLocaleString('id-ID')}</span>
+              </div>
+              <div class="flex gap-3">
+                <button onclick='showDeleteConfirmation(${JSON.stringify(booking).replace(/'/g, "\\'")})' class="bg-red-500/20 hover:bg-red-500/30 text-red-400 px-4 py-2 rounded-lg text-sm transition-all">
+                  Batalkan
+                </button>
+                <button class="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-sm transition-all flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                  E-Ticket
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Update booking count badge
+    function updateBookingCount() {
+      const badge = document.getElementById('booking-count');
+      if (bookings.length > 0) {
+        badge.textContent = bookings.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // Data Handler for SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        bookings = data;
+        updateBookingCount();
+        if (currentPage === 'bookings') {
+          renderBookings();
+        }
+      }
+    };
+
+    // Element SDK Config Change Handler
+    async function onConfigChange(config) {
+      const cinemaName = document.getElementById('cinema-name');
+      const tagline = document.getElementById('tagline');
+      const promoBadge = document.getElementById('promo-badge');
+      
+      if (cinemaName) cinemaName.textContent = config.cinema_name || defaultConfig.cinema_name;
+      if (tagline) tagline.textContent = config.tagline || defaultConfig.tagline;
+      if (promoBadge) promoBadge.textContent = config.promo_text || defaultConfig.promo_text;
+      
+      document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+    }
+
+    // Initialize SDKs
+    async function init() {
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (value) => window.elementSdk.setConfig({ background_color: value })
+              },
+              {
+                get: () => config.surface_color || defaultConfig.surface_color,
+                set: (value) => window.elementSdk.setConfig({ surface_color: value })
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => window.elementSdk.setConfig({ text_color: value })
+              },
+              {
+                get: () => config.primary_color || defaultConfig.primary_color,
+                set: (value) => window.elementSdk.setConfig({ primary_color: value })
+              },
+              {
+                get: () => config.secondary_color || defaultConfig.secondary_color,
+                set: (value) => window.elementSdk.setConfig({ secondary_color: value })
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ['cinema_name', config.cinema_name || defaultConfig.cinema_name],
+            ['tagline', config.tagline || defaultConfig.tagline],
+            ['promo_text', config.promo_text || defaultConfig.promo_text]
+          ])
+        });
+      }
+      
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+      
+      renderHomeMovies();
+      showPage('home');
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9beb9fa96010b5cf',t:'MTc2ODU0NTY1MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
